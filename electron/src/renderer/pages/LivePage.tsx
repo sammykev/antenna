@@ -1,22 +1,106 @@
+import { useState } from "react";
 import { EmptyState, PageHeader, SignalButton } from "../components/Page";
 import { PlusIcon } from "../components/icons";
+import { Player } from "../components/Player";
 
-// Phase 1 shell: the channel grid and player land in phase 2 with the bundled mpv playback core.
 export function LivePage() {
+  const [channels, setChannels] = useState<any[]>([]);
+  const [playingUrl, setPlayingUrl] = useState<string | null>(null);
+  const [showAdd, setShowAdd] = useState(false);
+
+  const loadChannels = () => {
+    const chs = window.antenna.library.getLiveChannels();
+    setChannels(chs);
+  };
+
+  const addPlaylist = async () => {
+    // For now, prompt for Xtream credentials. Phase 3: proper dialog.
+    const name = prompt("Playlist name?");
+    if (!name) return;
+    const server = prompt("Server URL (e.g. http://example.com:8080)?");
+    if (!server) return;
+    const user = prompt("Username?");
+    if (!user) return;
+    const pass = prompt("Password?");
+    if (!pass) return;
+
+    try {
+      await window.antenna.library.addXtreamPlaylist(name, server, user, pass);
+      loadChannels();
+      setShowAdd(false);
+    } catch (err) {
+      alert(`Failed to add playlist: ${err}`);
+    }
+  };
+
+  const playChannel = (url: string) => {
+    setPlayingUrl(url);
+  };
+
+  if (channels.length === 0) {
+    return (
+      <div className="h-full overflow-y-auto pb-10">
+        <PageHeader kicker="Broadcast" title="Live TV" />
+        <EmptyState
+          title="No playlist yet"
+          body="Add an Xtream Codes playlist and your channels will appear here as a grid with live preview. Streams play through the browser's built-in player (MPEG-TS support varies by platform)."
+          action={
+            <SignalButton onClick={() => setShowAdd(true)}>
+              <span className="inline-flex items-center gap-2">
+                <PlusIcon size={16} /> Add playlist
+              </span>
+            </SignalButton>
+          }
+        />
+        {showAdd && (
+          <div className="mx-10 mt-6 rounded-lg border border-hairline bg-surface p-6">
+            <p className="mb-4 text-sm">Enter your Xtream Codes credentials. The playlist will be fetched and saved locally.</p>
+            <SignalButton onClick={addPlaylist}>Continue</SignalButton>
+          </div>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div className="h-full overflow-y-auto pb-10">
-      <PageHeader kicker="Broadcast" title="Live TV" />
-      <EmptyState
-        title="No playlist yet"
-        body="Add an M3U or Xtream Codes playlist in Settings and your channels will appear here as a grid with live preview. Streams play through the bundled playback core — no browser codecs, works with raw MPEG-TS."
+      <PageHeader
+        kicker="Broadcast"
+        title="Live TV"
         action={
-          <SignalButton>
+          <SignalButton variant="ghost" onClick={() => setShowAdd(true)}>
             <span className="inline-flex items-center gap-2">
-              <PlusIcon size={16} /> Add playlist
+              <PlusIcon size={16} /> Add another
             </span>
           </SignalButton>
         }
       />
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 px-10">
+        {channels.slice(0, 200).map((ch) => (
+          <button
+            key={ch.id}
+            onClick={() => playChannel(ch.url)}
+            className="flex flex-col items-start rounded-lg border border-hairline bg-surface p-4 text-left transition-colors hover:bg-surface-hover"
+          >
+            {ch.logo && (
+              <img
+                src={ch.logo}
+                alt=""
+                className="mb-3 h-12 w-12 rounded object-contain"
+                onError={(e) => ((e.target as HTMLImageElement).style.display = "none")}
+              />
+            )}
+            <p className="text-sm font-medium">{ch.name}</p>
+            <p className="mt-1 text-xs text-ink-muted">{ch.group}</p>
+          </button>
+        ))}
+      </div>
+      {channels.length > 200 && (
+        <p className="mt-6 px-10 text-sm text-ink-muted">
+          Showing first 200 of {channels.length} channels. Search and filtering arrive in phase 3.
+        </p>
+      )}
+      <Player url={playingUrl} onClose={() => setPlayingUrl(null)} />
     </div>
   );
 }
