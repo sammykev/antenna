@@ -1,0 +1,67 @@
+@import "tailwindcss";
+
+/*
+  Antenna desktop — design tokens.
+  Dark, cinematic, artwork-first. The stage is the existing brand near-black (#0B0C10);
+  the accent is a warm broadcast amber ("signal"), chosen to read as broadcast/RF rather
+  than the usual SaaS indigo. Type: Bricolage Grotesque for display, Schibsted Grotesk for UI.
+*/
+
+@theme {
+  --font-display: "Bricolage Grotesque", sans-serif;
+  --font-sans: "Schibsted Grotesk", sans-serif;
+
+  /* Stage & surfaces */
+  --color-stage: oklch(0.16 0.01 275); /* #0B0C10 family */
+  --color-surface: oklch(0.22 0.012 275);
+  --color-surface-hover: oklch(0.26 0.014 275);
+  --color-hairline: oklch(1 0 0 / 0.08);
+
+  /* Ink */
+  --color-ink: oklch(0.95 0.005 85); /* warm off-white */
+  --color-ink-muted: oklch(0.95 0.005 85 / 0.62);
+  --color-ink-faint: oklch(0.95 0.005 85 / 0.38);
+
+  /* Signal accent — broadcast amber */
+  --color-signal: oklch(0.80 0.15 75);
+  --color-signal-deep: oklch(0.66 0.15 70);
+  --color-signal-soft: oklch(0.80 0.15 75 / 0.14);
+
+  /* Motion */
+  --ease-settle: cubic-bezier(0.2, 0, 0, 1);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  background: var(--color-stage);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-weight: 400;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-signal-soft);
+}
+
+/* Thin, quiet scrollbars — dark stage, no chrome */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(1 0 0 / 0.14) transparent;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
