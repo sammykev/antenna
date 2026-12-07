@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -21,7 +23,12 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -166,18 +173,28 @@ fun LiveTvScreen(openGuideSearch: () -> Unit) {
     val listState = rememberLazyListState()
     LoadMoreEffect(listState) { load(reset = false) }
 
-    Column(Modifier.fillMaxSize()) {
-        LargeHeader("Live TV") {
-            IconButton(onClick = {
-                previewOn = !previewOn
-                prefs.edit().putBoolean("live.preview", previewOn).apply()
-                if (!previewOn) {
-                    preview.stop()
-                    previewing = null
-                }
-            }) { Icon(if (previewOn) Icons.Default.Visibility else Icons.Default.VisibilityOff, if (previewOn) "Turn the preview off" else "Turn the preview on") }
-            IconButton(onClick = openGuideSearch) { Icon(Icons.Default.EventNote, "Search the guide") }
-        }
+    // A large top app bar that shrinks as the list scrolls, the expressive way to open a list screen.
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    Scaffold(topBar = {
+        LargeTopAppBar(
+            title = { Text("Live TV") },
+            scrollBehavior = scrollBehavior,
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Surface),
+            actions = {
+                IconButton(onClick = {
+                    previewOn = !previewOn
+                    prefs.edit().putBoolean("live.preview", previewOn).apply()
+                    if (!previewOn) {
+                        preview.stop()
+                        previewing = null
+                    }
+                }) { Icon(if (previewOn) Icons.Default.Visibility else Icons.Default.VisibilityOff, if (previewOn) "Turn the preview off" else "Turn the preview on") }
+                IconButton(onClick = openGuideSearch) { Icon(Icons.Default.EventNote, "Search the guide") }
+            },
+        )
+    }) { inner ->
+        Column(Modifier.padding(inner).fillMaxSize()) {
         val previewPart: @Composable () -> Unit = {
             previewing?.let { entry ->
                 PreviewPanel(preview, entry, previewNow, previewNext) {
@@ -196,7 +213,7 @@ fun LiveTvScreen(openGuideSearch: () -> Unit) {
                 prefs.edit().putString("live.group", it.name).apply()
             }
             Box(Modifier.fillMaxSize()) {
-                LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
+                LazyColumn(state = listState, modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
                     // The index too: M3U playlists can list the same stream twice, and a repeated key crashes the list.
                     itemsIndexed(rows, key = { i, r -> "$i|" + r.first.item.sourceId + "|" + r.first.item.externalId }) { index, (entry, now) ->
                         ChannelRow(entry, now, selected = previewing?.item == entry.item) { select(index) }
@@ -222,6 +239,7 @@ fun LiveTvScreen(openGuideSearch: () -> Unit) {
         } else {
             previewPart()
             listPart()
+        }
         }
     }
 }

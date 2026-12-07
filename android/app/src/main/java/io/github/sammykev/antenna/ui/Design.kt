@@ -52,14 +52,16 @@ import io.github.sammykev.antenna.data.Programme
 import io.github.sammykev.antenna.data.Rating
 import io.github.sammykev.antenna.data.WatchRecord
 
-val CardShape = RoundedCornerShape(12.dp)
+// Expressive: extra-large, gently rounded corners on every card and poster.
+val CardShape = RoundedCornerShape(16.dp)
 
 /** A page's large title, with any actions on the right. */
 @Composable
 fun LargeHeader(title: String, subtitle: String? = null, actions: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp, top = 12.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.headlineLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            // Display scale: big page titles, the expressive way to open a screen.
+            Text(title, style = MaterialTheme.typography.displaySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (subtitle != null) Text(subtitle, color = Muted, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         actions()
