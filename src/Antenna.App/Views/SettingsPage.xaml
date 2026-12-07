@@ -142,6 +142,20 @@
             </StackPanel>
 
             <StackPanel Style="{StaticResource SectionStyle}">
+                <TextBlock Text="Share this account with other devices" Style="{StaticResource SubtitleTextBlockStyle}" />
+                <TextBlock TextWrapping="Wrap" Style="{StaticResource BodyTextBlockStyle}" Opacity="0.7">
+                    If your IPTV provider limits you to one connection, turn this on. Other phones and TVs on the same Wi-Fi can use your account through this PC without knowing the real username and password — they point their playlist at the address below instead.
+                </TextBlock>
+                <ToggleSwitch x:Name="ProxyEnabledSwitch" Header="Run a local proxy" Toggled="Proxy_Toggled" />
+                <TextBox x:Name="ProxyPortBox" Header="Port" Width="120" HorizontalAlignment="Left" Text="8989" />
+                <TextBox x:Name="ProxyUpstreamHostBox" Header="Provider host (e.g. http://example.com:8080)" Width="360" HorizontalAlignment="Left" />
+                <PasswordBox x:Name="ProxyUpstreamUserBox" Header="Provider username" Width="360" HorizontalAlignment="Left" />
+                <PasswordBox x:Name="ProxyUpstreamPassBox" Header="Provider password" Width="360" HorizontalAlignment="Left" />
+                <Button Content="Save proxy settings" Click="ProxySave_Click" />
+                <TextBlock x:Name="ProxyStatusText" Opacity="0.7" TextWrapping="Wrap" Style="{StaticResource CaptionTextBlockStyle}" />
+            </StackPanel>
+
+            <StackPanel Style="{StaticResource SectionStyle}">
                 <TextBlock Text="Updates" Style="{StaticResource SubtitleTextBlockStyle}" />
                 <TextBlock x:Name="UpdateText" TextWrapping="Wrap" />
                 <ToggleSwitch x:Name="AutoUpdateSwitch" Header="Download updates automatically" Toggled="AutoUpdate_Toggled" />

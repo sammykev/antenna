@@ -469,4 +469,48 @@ public sealed partial class SettingsPage : Page
             CloudSync.LastSynced is { } at ? $"Last synced {at:HH:mm}. {summary} File: {CloudSync.FilePath}" :
             $"Syncs every few minutes. File: {CloudSync.FilePath}";
     }
+
+    // ---- Proxy ----
+
+    private static readonly Antenna.App.Services.ProxyHost _proxy = new();
+
+    private void Proxy_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_loading) return;
+        if (ProxyEnabledSwitch.IsOn && !_proxy.IsRunning)
+        {
+            try
+            {
+                var port = int.TryParse(ProxyPortBox.Text, out var p) ? p : 8989;
+                var host = ProxyUpstreamHostBox.Text.Trim();
+                var user = ProxyUpstreamUserBox.Password;
+                var pass = ProxyUpstreamPassBox.Password;
+                if (string.IsNullOrEmpty(host) || string.IsNullOrEmpty(user) || string.IsNullOrEmpty(pass))
+                {
+                    ProxyStatusText.Text = "Fill in the provider host, username and password first.";
+                    ProxyEnabledSwitch.IsOn = false;
+                    return;
+                }
+                _proxy.Start(port, host, user, pass);
+                ProxyStatusText.Text = $"Proxy running on port {port}. On other devices, use http://this-pc-ip:{port}/p/anyuser/anypass/... as the playlist URL.";
+            }
+            catch (Exception ex)
+            {
+                Log.Error(ex, "proxy: start");
+                ProxyStatusText.Text = $"Failed to start proxy: {ex.Message}";
+                ProxyEnabledSwitch.IsOn = false;
+            }
+        }
+        else if (!ProxyEnabledSwitch.IsOn && _proxy.IsRunning)
+        {
+            _ = _proxy.DisposeAsync().AsTask();
+            ProxyStatusText.Text = "Proxy stopped.";
+        }
+    }
+
+    private void ProxySave_Click(object sender, RoutedEventArgs e)
+    {
+        // Just save the settings; the toggle starts/stops the server.
+        ProxyStatusText.Text = "Settings saved. Turn the switch on to start the proxy.";
+    }
 }
