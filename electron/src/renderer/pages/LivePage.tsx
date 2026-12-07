@@ -1,20 +1,35 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { EmptyState, PageHeader, SignalButton } from "../components/Page";
-import { PlusIcon } from "../components/icons";
+import { PlusIcon, SearchIcon } from "../components/icons";
 import { Player } from "../components/Player";
 
 export function LivePage() {
   const [channels, setChannels] = useState<any[]>([]);
+  const [filtered, setFiltered] = useState<any[]>([]);
   const [playingUrl, setPlayingUrl] = useState<string | null>(null);
   const [showAdd, setShowAdd] = useState(false);
+  const [search, setSearch] = useState("");
 
   const loadChannels = () => {
     const chs = window.antenna.library.getLiveChannels();
     setChannels(chs);
+    setFiltered(chs);
   };
 
+  useEffect(() => {
+    loadChannels();
+  }, []);
+
+  useEffect(() => {
+    if (!search.trim()) {
+      setFiltered(channels);
+    } else {
+      const q = search.toLowerCase();
+      setFiltered(channels.filter((c) => c.name.toLowerCase().includes(q)));
+    }
+  }, [search, channels]);
+
   const addPlaylist = async () => {
-    // For now, prompt for Xtream credentials. Phase 3: proper dialog.
     const name = prompt("Playlist name?");
     if (!name) return;
     const server = prompt("Server URL (e.g. http://example.com:8080)?");
@@ -35,6 +50,7 @@ export function LivePage() {
 
   const playChannel = (url: string) => {
     setPlayingUrl(url);
+    window.antenna.playback.load(url);
   };
 
   if (channels.length === 0) {
@@ -43,7 +59,7 @@ export function LivePage() {
         <PageHeader kicker="Broadcast" title="Live TV" />
         <EmptyState
           title="No playlist yet"
-          body="Add an Xtream Codes playlist and your channels will appear here as a grid with live preview. Streams play through the browser's built-in player (MPEG-TS support varies by platform)."
+          body="Add an Xtream Codes playlist and your channels will appear here as a grid with live preview. Streams play through native mpv for reliable MPEG-TS support."
           action={
             <SignalButton onClick={() => setShowAdd(true)}>
               <span className="inline-flex items-center gap-2">
@@ -75,8 +91,25 @@ export function LivePage() {
           </SignalButton>
         }
       />
+      <div className="px-10 pb-6">
+        <div className="flex items-center gap-3 rounded-lg border border-hairline bg-surface px-4 py-2.5">
+          <SearchIcon size={18} className="text-ink-muted" />
+          <input
+            type="text"
+            placeholder="Search channels…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="flex-1 bg-transparent text-sm outline-none placeholder:text-ink-faint"
+          />
+          {search && (
+            <button onClick={() => setSearch("")} className="text-xs text-ink-muted hover:text-ink">
+              Clear
+            </button>
+          )}
+        </div>
+      </div>
       <div className="grid grid-cols-[repeat(auto-fill,minmax(200px,1fr))] gap-4 px-10">
-        {channels.slice(0, 200).map((ch) => (
+        {filtered.slice(0, 500).map((ch) => (
           <button
             key={ch.id}
             onClick={() => playChannel(ch.url)}
@@ -90,14 +123,14 @@ export function LivePage() {
                 onError={(e) => ((e.target as HTMLImageElement).style.display = "none")}
               />
             )}
-            <p className="text-sm font-medium">{ch.name}</p>
+            <p className="line-clamp-2 text-sm font-medium">{ch.name}</p>
             <p className="mt-1 text-xs text-ink-muted">{ch.group}</p>
           </button>
         ))}
       </div>
-      {channels.length > 200 && (
+      {filtered.length > 500 && (
         <p className="mt-6 px-10 text-sm text-ink-muted">
-          Showing first 200 of {channels.length} channels. Search and filtering arrive in phase 3.
+          Showing first 500 of {filtered.length} channels. Refine search to see more.
         </p>
       )}
       <Player url={playingUrl} onClose={() => setPlayingUrl(null)} />
