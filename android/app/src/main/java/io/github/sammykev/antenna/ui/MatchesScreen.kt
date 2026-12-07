@@ -3,6 +3,11 @@ package io.github.sammykev.antenna.ui
 import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -11,8 +16,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -29,8 +36,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -185,14 +196,24 @@ fun MatchesScreen() {
         shown.filterNot { ScoreAlerts.involves(it, teams) }.groupBy { it.league }.forEach { (k, v) -> add(k to v) }
     }
 
-    Column(Modifier.fillMaxSize()) {
-        LargeHeader("Matches") {
-            IconButton(onClick = {
-                // A refresh also re-checks the channels: the guide may have changed.
-                found.clear()
-                reload++
-            }) { Icon(Icons.Default.Refresh, "Refresh") }
-        }
+    // A large top app bar that shrinks as the list scrolls, the expressive way to open a list screen.
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    Scaffold(topBar = {
+        LargeTopAppBar(
+            title = { Text("Matches") },
+            scrollBehavior = scrollBehavior,
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Surface),
+            actions = {
+                IconButton(onClick = {
+                    // A refresh also re-checks the channels: the guide may have changed.
+                    found.clear()
+                    reload++
+                }) { Icon(Icons.Default.Refresh, "Refresh") }
+            },
+        )
+    }) { inner ->
+        Column(Modifier.padding(inner).fillMaxSize()) {
         ChipRow(days, day, { d -> when (d) { days[0] -> "Today"; days[1] -> "Tomorrow"; else -> d.format(DateTimeFormatter.ofPattern("EEE d MMM")) } }) { day = it }
         // Sports as chips, like the days above (and Live events on Windows).
         ChipRow(listOf(ALL_SPORTS) + EspnFixtures.feeds.map { it.sport }.distinct(), sport, { it }) {
@@ -206,21 +227,29 @@ fun MatchesScreen() {
             Switch(mine, { mine = it; prefs.edit().putBoolean("matches.mine", it).apply() })
         }
         Text(status, color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
-        Box(Modifier.fillMaxSize()) {
-            LazyColumn(Modifier.fillMaxSize()) {
-                for ((league, list) in groups) {
-                    item(key = "h:$league") { Text(league, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp, 14.dp, 16.dp, 4.dp)) }
-                    items(list, key = { it.id }) { f -> MatchCard(f, matches[f.id], ScoreAlerts.involves(f, teams)) { open = f } }
+        // The list cross-fades (300ms) when a filter changes.
+        AnimatedContent(
+            targetState = "$day|$sport|$mine|$liveOnly",
+            transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
+            label = "matches",
+        ) { _ ->
+            Box(Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
+                LazyColumn(Modifier.fillMaxSize()) {
+                    for ((league, list) in groups) {
+                        item(key = "h:$league") { Text(league, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(16.dp, 14.dp, 16.dp, 4.dp)) }
+                        items(list, key = { it.id }) { f -> MatchCard(f, matches[f.id], ScoreAlerts.involves(f, teams)) { open = f } }
+                    }
                 }
+                if (groups.isEmpty() && !busy) EmptyText(when {
+                    fixtures.isEmpty() -> "Couldn't load fixtures for this day, or there are none. Check your connection and refresh."
+                    liveOnly -> "Nothing is being played right now. Turn off Live now to see the rest of the day."
+                    mine -> "None of these fixtures are on your channels (yet: the guide may not list them until closer to the day)."
+                    else -> "No fixtures for this sport on this day."
+                })
+                if (busy && fixtures.isEmpty()) CircularProgressIndicator(Modifier.align(Alignment.TopCenter).padding(24.dp))
             }
-            if (groups.isEmpty() && !busy) EmptyText(when {
-                fixtures.isEmpty() -> "Couldn't load fixtures for this day, or there are none. Check your connection and refresh."
-                liveOnly -> "Nothing is being played right now. Turn off Live now to see the rest of the day."
-                mine -> "None of these fixtures are on your channels (yet: the guide may not list them until closer to the day)."
-                else -> "No fixtures for this sport on this day."
-            })
-            if (busy && fixtures.isEmpty()) CircularProgressIndicator(Modifier.align(Alignment.TopCenter).padding(24.dp))
         }
+    }
     }
 
     open?.let { f ->
@@ -269,7 +298,7 @@ fun MatchesScreen() {
 
 @Composable
 private fun MatchCard(f: Fixture, match: FixtureMatch?, followed: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(RoundedCornerShape(10.dp)).background(Surface)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(Surface)
         .clickable(onClick = onClick).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.width(60.dp)) {
             Text(when (f.state) {

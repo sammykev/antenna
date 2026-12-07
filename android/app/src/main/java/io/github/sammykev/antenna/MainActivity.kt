@@ -3,6 +3,14 @@ package io.github.sammykev.antenna
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -67,6 +75,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private data class Tab(val route: String, val label: String, val icon: ImageVector)
+
+// Motion between the top-level screens: a 300ms fade with a gentle sideways drift, standard easing.
+// Restrained on purpose — it's a TV app people switch with a remote, not a demo.
+private const val SCREEN_MILLIS = 300
+private val screenEasing = FastOutSlowInEasing
+private val screenEnter: EnterTransition =
+ fadeIn(tween(SCREEN_MILLIS, easing = screenEasing)) + slideInHorizontally(tween(SCREEN_MILLIS, easing = screenEasing)) { it / 24 }
+private val screenExit: ExitTransition =
+ fadeOut(tween(SCREEN_MILLIS, easing = screenEasing)) + slideOutHorizontally(tween(SCREEN_MILLIS, easing = screenEasing)) { -it / 24 }
 
 // Five at most; playlists open from Home's header.
 private val tabs = listOf(
@@ -173,21 +190,27 @@ class MainActivity : ComponentActivity() {
                 Spacer(Modifier.weight(1f))
             }
             NavHost(nav, startDestination = "home", modifier = Modifier.weight(1f).fillMaxHeight().then(if (tv) Modifier.padding(end = 32.dp) else Modifier)) {
-                composable("home") {
+                composable("home", enterTransition = { screenEnter }, exitTransition = { screenExit }) {
                     HomeScreen(openDetails = { nav.navigate(details(it.item.kind, it.item.sourceId, it.item.externalId)) },
                         openPlaylists = { nav.navigate("playlists") }, openGuideSearch = { nav.navigate("guide") },
                         openTab = { nav.switchTab(it) })
                 }
-                composable("live") { LiveTvScreen(openGuideSearch = { nav.navigate("guide") }) }
+                composable("live", enterTransition = { screenEnter }, exitTransition = { screenExit }) {
+                    LiveTvScreen(openGuideSearch = { nav.navigate("guide") })
+                }
                 composable("guide") { GuideSearchScreen(back = { nav.popBackStack() }) }
-                composable("movies") { MediaGridScreen(MediaKind.Movie) { nav.navigate(details(it.item.kind, it.item.sourceId, it.item.externalId)) } }
-                composable("series") { MediaGridScreen(MediaKind.Series) { nav.navigate(details(it.item.kind, it.item.sourceId, it.item.externalId)) } }
+                composable("movies", enterTransition = { screenEnter }, exitTransition = { screenExit }) {
+                    MediaGridScreen(MediaKind.Movie) { nav.navigate(details(it.item.kind, it.item.sourceId, it.item.externalId)) }
+                }
+                composable("series", enterTransition = { screenEnter }, exitTransition = { screenExit }) {
+                    MediaGridScreen(MediaKind.Series) { nav.navigate(details(it.item.kind, it.item.sourceId, it.item.externalId)) }
+                }
                 composable("details/{kind}/{source}/{id}") { e ->
                     val args = e.arguments!!
                     DetailsScreen(args.getString("source")!!, Uri.decode(args.getString("id")!!), MediaKind.valueOf(args.getString("kind")!!),
                         back = { nav.popBackStack() })
                 }
-                composable("matches") { MatchesScreen() }
+                composable("matches", enterTransition = { screenEnter }, exitTransition = { screenExit }) { MatchesScreen() }
                 composable("playlists") { PlaylistsScreen(add = { nav.navigate("add") }, openSync = { nav.navigate("sync") }) }
                 // Back to Home to see what loaded. Not switchTab: Home's saved stack is this very form, and it would come back.
                 composable("add") { AddPlaylistScreen(back = { nav.popBackStack() }, done = { nav.popBackStack("home", inclusive = false) }) }

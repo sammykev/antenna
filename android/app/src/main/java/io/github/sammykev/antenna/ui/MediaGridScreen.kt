@@ -1,13 +1,20 @@
 package io.github.sammykev.antenna.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -16,8 +23,13 @@ import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.rememberTopAppBarState
+import androidx.compose.ui.graphics.Color
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -120,28 +132,45 @@ fun MediaGridScreen(kind: MediaKind, open: (LibraryEntry) -> Unit) {
     val gridState = rememberLazyGridState()
     LoadMoreEffect(gridState) { load(reset = false) }
 
-    Column(Modifier.fillMaxSize()) {
-        LargeHeader(if (kind == MediaKind.Movie) "Movies" else "Series")
-        SearchField(query, { query = it }, "Search $noun")
-        if (chips.isNotEmpty()) ChipRow(chips, chip, { it.name }) {
-            chip = it
-            prefs.edit().putString(prefKey, it.name).apply()
-        }
-        Box(Modifier.fillMaxSize()) {
-            LazyVerticalGrid(GridCells.Adaptive(112.dp), state = gridState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(18.dp),
-                modifier = Modifier.fillMaxSize()) {
-                // The index too: playlists can list the same film twice, and a repeated key crashes the grid.
-                itemsIndexed(rows, key = { i, r -> "$i|" + r.first.item.sourceId + "|" + r.first.item.externalId }) { _, (entry, progress) ->
-                    PosterCard(entry, width = null, progress = progress) { open(entry) }
+    // A large top app bar that shrinks as the grid scrolls, the expressive way to open a list screen.
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    Scaffold(topBar = {
+        LargeTopAppBar(
+            title = { Text(if (kind == MediaKind.Movie) "Movies" else "Series") },
+            scrollBehavior = scrollBehavior,
+            windowInsets = WindowInsets(0, 0, 0, 0),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Surface),
+        )
+    }) { inner ->
+        Column(Modifier.padding(inner).fillMaxSize()) {
+            SearchField(query, { query = it }, "Search $noun")
+            if (chips.isNotEmpty()) ChipRow(chips, chip, { it.name }) {
+                chip = it
+                prefs.edit().putString(prefKey, it.name).apply()
+            }
+            // The whole grid cross-fades (300ms) when the category or search changes.
+            AnimatedContent(
+                targetState = (chip?.name ?: "") to search,
+                transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
+                label = "grid",
+            ) { _ ->
+                Box(Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection)) {
+                    LazyVerticalGrid(GridCells.Adaptive(112.dp), state = gridState, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 24.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(18.dp),
+                        modifier = Modifier.fillMaxSize()) {
+                        // The index too: playlists can list the same film twice, and a repeated key crashes the grid.
+                        itemsIndexed(rows, key = { i, r -> "$i|" + r.first.item.sourceId + "|" + r.first.item.externalId }) { _, (entry, progress) ->
+                            PosterCard(entry, width = null, progress = progress) { open(entry) }
+                        }
+                    }
+                    if (rows.isEmpty() && !loading) EmptyText(when {
+                        search.isNotBlank() -> "No $noun match “$search”."
+                        chips.size > 1 -> "Nothing in this category."
+                        else -> "No $noun yet. Xtream Codes logins bring their $noun in; M3U playlists may have some too."
+                    })
+                    if (loading && rows.isEmpty()) CircularProgressIndicator(Modifier.align(Alignment.TopCenter).padding(24.dp))
                 }
             }
-            if (rows.isEmpty() && !loading) EmptyText(when {
-                search.isNotBlank() -> "No $noun match “$search”."
-                chips.size > 1 -> "Nothing in this category."
-                else -> "No $noun yet. Xtream Codes logins bring their $noun in; M3U playlists may have some too."
-            })
-            if (loading && rows.isEmpty()) CircularProgressIndicator(Modifier.align(Alignment.TopCenter).padding(24.dp))
         }
     }
 }

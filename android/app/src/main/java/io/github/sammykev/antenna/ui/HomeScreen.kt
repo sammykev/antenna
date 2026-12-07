@@ -195,7 +195,8 @@ private fun greeting() = when (LocalTime.now().hour) {
 private fun Hero(kicker: String, title: String, details: String, imageUrl: String?, crop: Boolean, progress: Float = 0f,
                  play: String, onPlay: () -> Unit, more: String? = null, onMore: (() -> Unit)? = null) {
     // A TV screen is wide but short: a lower hero leaves the first shelf in view.
-    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(if (LocalTv.current) 300.dp else 400.dp).clip(RoundedCornerShape(20.dp)).background(Surface)) {
+    // Extra-large rounded hero, the expressive surface shape.
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(if (LocalTv.current) 300.dp else 400.dp).clip(RoundedCornerShape(28.dp)).background(Surface)) {
         if (!imageUrl.isNullOrBlank())
             AsyncImage(model = imageUrl, contentDescription = null, contentScale = if (crop) ContentScale.Crop else ContentScale.Fit,
                 alpha = if (crop) 0.7f else 1f,
