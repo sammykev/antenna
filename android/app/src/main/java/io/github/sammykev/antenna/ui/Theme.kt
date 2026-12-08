@@ -1,6 +1,7 @@
 package io.github.sammykev.antenna.ui
 
 import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ColorScheme
@@ -12,6 +13,8 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
@@ -31,11 +34,30 @@ val Muted = Color(0xA6FFFFFF)
 val Live = Color(0xFFFF453A)
 val Gold = Color(0xFFFFC531)
 
-/** The branded dark scheme: a near-black stage, raised cards, artwork first (as on Windows). */
+/** Orbix Studio dark scheme: deep navy background with neon cyan/violet accents. */
 private val AntennaScheme = darkColorScheme(
-    primary = Accent, onPrimary = Color.White, background = Background, surface = Background, surfaceVariant = Surface,
-    surfaceContainer = Surface, surfaceContainerHigh = SurfaceHigh, surfaceContainerLow = Background,
-    secondaryContainer = Accent.copy(alpha = 0.3f), onSurfaceVariant = Muted, outlineVariant = Stroke,
+    primary = OrbixColors.Cyan, onPrimary = Color.Black,
+    background = Color(0xFF0F0F23), surface = Color(0xFF0F0F23),
+    surfaceVariant = Color(0xFF1E1B4B),
+    surfaceContainer = Color(0xFF16181E),
+    surfaceContainerHigh = Color(0xFF1E2129),
+    surfaceContainerLow = Color(0xFF0B0C10),
+    secondaryContainer = OrbixColors.Violet.copy(alpha = 0.3f),
+    onSurfaceVariant = OrbixColors.TextSecondary,
+    outlineVariant = OrbixColors.GlassBorder,
+)
+
+/** Orbix Studio light scheme: clean white/soft gray with the same violet/cyan accents. */
+private val AntennaLightScheme = lightColorScheme(
+    primary = OrbixColors.Violet, onPrimary = Color.White,
+    background = Color(0xFFFAFAFC), surface = Color.White,
+    surfaceVariant = Color(0xFFF0F2F7),
+    surfaceContainer = Color.White,
+    surfaceContainerHigh = Color(0xFFF5F6FA),
+    surfaceContainerLow = Color(0xFFFAFAFC),
+    secondaryContainer = OrbixColors.Violet.copy(alpha = 0.15f),
+    onSurfaceVariant = Color(0xFF64748B),
+    outlineVariant = Color(0x1F000000),
 )
 
 /**
@@ -62,14 +84,19 @@ private val AntennaTypography = base.copy(
     headlineLarge = TextStyle(fontSize = 32.sp, lineHeight = 38.sp, fontWeight = FontWeight.Bold),
     // Shelf headings ("Continue watching").
     titleLarge = TextStyle(fontSize = 21.sp, lineHeight = 26.sp, fontWeight = FontWeight.SemiBold),
+ // Body text: M3's 14 sp is too small for episode plots, cast lists and meta lines — bump for readability.
+ bodyLarge = TextStyle(fontSize = 16.sp, lineHeight = 24.sp),
+ bodyMedium = TextStyle(fontSize = 15.sp, lineHeight = 22.sp),
+ bodySmall = TextStyle(fontSize = 14.sp, lineHeight = 20.sp),
+ labelLarge = TextStyle(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+ labelMedium = TextStyle(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium),
 )
 
 /**
- * Dark, whatever the phone's theme: it's a video player.
+ * Orbix Studio adaptive theme: follows the device's dark/light setting.
  *
- * On Android 12+, the palette comes from Material You: the wallpaper's colours run through dark tonal
- * palettes, so the app follows the system while staying dark. Below 12 (or where dynamic colour is
- * unavailable), the branded palette above is used.
+ * The branded palettes are used in both modes so the violet/cyan Orbix look is guaranteed;
+ * wallpaper-derived dynamic colour washed out the brand accents and text contrast.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -83,16 +110,14 @@ fun AntennaTheme(content: @Composable () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun Themed(content: @Composable () -> Unit) {
-    val context = LocalContext.current
-    // dynamicDarkColorScheme needs Android 12; below it, the branded palette.
-    val scheme: ColorScheme =
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
-            dynamicDarkColorScheme(context)
-        else AntennaScheme
     MaterialTheme(
-        colorScheme = scheme,
+        colorScheme = if (isSystemInDarkTheme()) AntennaScheme else AntennaLightScheme,
         typography = AntennaTypography,
         shapes = AntennaShapes,
         content = content,
     )
 }
+
+/** Secondary text colour that reads on both the dark and the light background. */
+@Composable
+fun muted(): Color = if (isSystemInDarkTheme()) Muted else Color(0xFF64748B)

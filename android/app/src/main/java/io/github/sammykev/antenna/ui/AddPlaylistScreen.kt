@@ -134,7 +134,7 @@ fun AddPlaylistScreen(back: () -> Unit, done: () -> Unit) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (LocalTv.current) {
                 PairPanel(received = done)
-                Text("Or type it in with the remote:", color = Muted, modifier = Modifier.padding(top = 8.dp))
+                Text("Or type it in with the remote:", color = muted(), modifier = Modifier.padding(top = 8.dp))
             }
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 listOf("M3U link", "M3U file", "Xtream Codes").forEachIndexed { i, label ->
@@ -156,7 +156,7 @@ fun AddPlaylistScreen(back: () -> Unit, done: () -> Unit) {
             Button(onClick = ::save, enabled = !busy, modifier = Modifier.fillMaxWidth()) { Text("Add and load") }
             if (busy) {
                 LinearProgressIndicator(Modifier.fillMaxWidth())
-                Text("Loading… big playlists and guides can take a minute.", color = Muted)
+                Text("Loading… big playlists and guides can take a minute.", color = muted())
             }
         }
     }

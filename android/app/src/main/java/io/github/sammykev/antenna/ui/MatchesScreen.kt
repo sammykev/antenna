@@ -203,7 +203,7 @@ fun MatchesScreen() {
             title = { Text("Matches") },
             scrollBehavior = scrollBehavior,
             windowInsets = WindowInsets(0, 0, 0, 0),
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Surface),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = MaterialTheme.colorScheme.surface),
             actions = {
                 IconButton(onClick = {
                     // A refresh also re-checks the channels: the guide may have changed.
@@ -226,7 +226,7 @@ fun MatchesScreen() {
             Text("Only my channels", Modifier.padding(end = 8.dp))
             Switch(mine, { mine = it; prefs.edit().putBoolean("matches.mine", it).apply() })
         }
-        Text(status, color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
+        Text(status, color = muted(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp))
         // The list cross-fades (300ms) when a filter changes.
         AnimatedContent(
             targetState = "$day|$sport|$mine|$liveOnly",
@@ -260,17 +260,17 @@ fun MatchesScreen() {
                 val now = Instant.now()
                 val soon = f.state == FixtureState.Live || f.state == FixtureState.Scheduled && Duration.between(now, f.start) < Duration.ofMinutes(20)
                 val whenText = when { f.state == FixtureState.Finished -> "Finished"; soon -> "On now"; else -> "Starts ${hhmm.format(f.start)}" }
-                Text("${f.league} · $whenText", color = Muted)
+                Text("${f.league} · $whenText", color = muted())
                 if (match != null && !match.onYourChannels)
-                    Text("Not on your channels" + if (f.broadcasts.isNotEmpty()) " (on TV: ${f.broadcasts.joinToString()})." else ".", color = Muted)
+                    Text("Not on your channels" + if (f.broadcasts.isNotEmpty()) " (on TV: ${f.broadcasts.joinToString()})." else ".", color = muted())
                 if (match?.isCoverage == true)
-                    Text("Your guide doesn't name this match. These channels show ${f.sport.lowercase()} around then, so it may be another game.", color = Muted)
+                    Text("Your guide doesn't name this match. These channels show ${f.sport.lowercase()} around then, so it may be another game.", color = muted())
                 match?.channels?.take(6)?.forEach { c ->
                     TextButton(onClick = { watch(match, c) }) {
                         // Each channel with what its guide says it's showing, so it's clear they're all this match.
                         Column {
                             Text("▶ Watch on ${c.item.title}")
-                            match.programmeOn(c)?.let { Text(it.title, color = Muted, style = MaterialTheme.typography.bodySmall) }
+                            match.programmeOn(c)?.let { Text(it.title, color = muted(), style = MaterialTheme.typography.bodySmall) }
                         }
                     }
                 }
@@ -298,14 +298,14 @@ fun MatchesScreen() {
 
 @Composable
 private fun MatchCard(f: Fixture, match: FixtureMatch?, followed: Boolean, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(Surface)
+    Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
         .clickable(onClick = onClick).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Column(Modifier.width(60.dp)) {
             Text(when (f.state) {
                 FixtureState.Live -> "● ${f.status}"
                 FixtureState.Finished -> f.status.ifEmpty { "FT" }
                 else -> hhmm.format(f.start)
-            }, color = if (f.state == FixtureState.Live) Live else androidx.compose.ui.graphics.Color.White, fontWeight = FontWeight.Bold,
+            }, color = if (f.state == FixtureState.Live) Live else MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.bodySmall)
             if (followed) Text("★", color = Gold)
         }
@@ -322,7 +322,7 @@ private fun MatchCard(f: Fixture, match: FixtureMatch?, followed: Boolean, onCli
                 // Coverage of the sport or tournament may be another game: say so rather than promise this one.
                 match.isCoverage -> "▶ ${f.sport} coverage on ${match.channels[0].item.title}" + if (match.channels.size > 1) " +${match.channels.size - 1}" else ""
                 else -> "▶ ${match.channels[0].item.title}" + if (match.channels.size > 1) " +${match.channels.size - 1}" else ""
-            }, color = if (match?.onYourChannels == true) Accent else Muted, style = MaterialTheme.typography.bodySmall, maxLines = 1,
+            }, color = if (match?.onYourChannels == true) Accent else muted(), style = MaterialTheme.typography.bodySmall, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
         }
     }

@@ -58,8 +58,18 @@ import io.github.sammykev.antenna.pair.PairRequest
 import io.github.sammykev.antenna.pair.SendToTvDialog
 import io.github.sammykev.antenna.data.MediaKind
 import io.github.sammykev.antenna.sync.MobileSync
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.height
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.ui.graphics.Color
 import io.github.sammykev.antenna.ui.AddPlaylistScreen
 import io.github.sammykev.antenna.ui.AntennaTheme
+import io.github.sammykev.antenna.ui.OrbixColors
+import io.github.sammykev.antenna.ui.backgroundGradient
+import io.github.sammykev.antenna.ui.glassBackground
+import io.github.sammykev.antenna.ui.glassBorder
 import io.github.sammykev.antenna.ui.DetailsScreen
 import io.github.sammykev.antenna.ui.GuideSearchScreen
 import io.github.sammykev.antenna.ui.HomeScreen
@@ -175,11 +185,27 @@ class MainActivity : ComponentActivity() {
         }
 
         val tv = LocalTv.current
-        Scaffold(bottomBar = {
-            if (!tv && tabs.any { it.route == route }) NavigationBar {
-                for (tab in tabs) NavigationBarItem(selected = route == tab.route, onClick = { nav.switchTab(tab.route) },
-                    icon = { Icon(tab.icon, null) }, label = { Text(tab.label) })
-            }
+        // Orbix Studio: the whole screen sits on the theme-aware gradient background.
+        Box(Modifier.fillMaxSize().background(backgroundGradient())) {
+        Scaffold(containerColor = Color.Transparent, bottomBar = {
+            if (!tv && tabs.any { it.route == route })
+                // Orbix Studio glass bar: translucent surface with a hairline on top, violet pill + cyan
+                // icon on the selected tab.
+                Column(Modifier.background(glassBackground())) {
+                    // Hairline separator above the bar.
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(glassBorder()))
+                    NavigationBar(containerColor = Color.Transparent, tonalElevation = 0.dp) {
+                        for (tab in tabs) NavigationBarItem(
+                            selected = route == tab.route, onClick = { nav.switchTab(tab.route) },
+                            icon = { Icon(tab.icon, null) }, label = { Text(tab.label) },
+                            colors = NavigationBarItemDefaults.colors(
+                                selectedIconColor = OrbixColors.Cyan,
+                                selectedTextColor = OrbixColors.Cyan,
+                                indicatorColor = OrbixColors.Violet.copy(alpha = 0.25f)
+                            )
+                        )
+                    }
+                }
         }) { padding ->
           // A TV gets the menu down the left (as on Windows), and room around the edges that TVs can cut off.
           Row(Modifier.padding(padding).fillMaxSize().then(if (tv) Modifier.padding(vertical = 18.dp) else Modifier)) {
@@ -217,6 +243,7 @@ class MainActivity : ComponentActivity() {
                 composable("sync") { SyncScreen(back = { nav.popBackStack() }) }
             }
           }
+        }
         }
 
         update?.let { u -> UpdateDialog(u) { update = null } }

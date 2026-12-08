@@ -89,7 +89,7 @@ fun GuideSearchScreen(back: () -> Unit) {
                     }.padding(horizontal = 16.dp, vertical = 10.dp)) {
                         Text(hit.programme.title, fontWeight = FontWeight.Bold)
                         Text("${whenText(hit)}  ·  ${if (hit.isLive(now)) "On now · " else ""}${hit.channels[0].item.title}",
-                            color = Muted, style = MaterialTheme.typography.bodySmall)
+                            color = muted(), style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }

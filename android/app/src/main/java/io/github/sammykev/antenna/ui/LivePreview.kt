@@ -148,13 +148,13 @@ fun PreviewPanel(preview: PreviewPlayer, entry: LibraryEntry, now: Programme?, n
         Text(entry.item.title, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (now != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(now.title, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                Text("${hhmm.format(now.start)} – ${hhmm.format(now.stop)}", color = Muted, style = MaterialTheme.typography.bodySmall)
+                Text(now.title, color = muted(), maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                Text("${hhmm.format(now.start)} – ${hhmm.format(now.stop)}", color = muted(), style = MaterialTheme.typography.bodySmall)
             }
             ThinProgress(now.progress())
         }
         if (next != null)
-            Text("Next  ${hhmm.format(next.start)}  ${next.title}", color = Muted, style = MaterialTheme.typography.bodySmall, maxLines = 1,
+            Text("Next  ${hhmm.format(next.start)}  ${next.title}", color = muted(), style = MaterialTheme.typography.bodySmall, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
     }
 }

@@ -20,6 +20,7 @@ import androidx.compose.material.icons.filled.EventNote
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -180,7 +181,7 @@ fun LiveTvScreen(openGuideSearch: () -> Unit) {
             title = { Text("Live TV") },
             scrollBehavior = scrollBehavior,
             windowInsets = WindowInsets(0, 0, 0, 0),
-            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = Surface),
+            colors = TopAppBarDefaults.topAppBarColors(containerColor = Color.Transparent, scrolledContainerColor = MaterialTheme.colorScheme.surface),
             actions = {
                 IconButton(onClick = {
                     previewOn = !previewOn
@@ -252,7 +253,7 @@ fun ChannelRow(entry: LibraryEntry, now: Programme?, selected: Boolean = false, 
         Artwork(entry.item.logoUrl, initials(entry.item.title), Modifier.size(width = 68.dp, height = 44.dp))
         Column(Modifier.weight(1f)) {
             Text(entry.item.title, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(now?.let { "${hhmm.format(it.start)}  ${it.title}" } ?: entry.item.group, color = Muted, maxLines = 1,
+            Text(now?.let { "${hhmm.format(it.start)}  ${it.title}" } ?: entry.item.group, color = muted(), maxLines = 1,
                 overflow = TextOverflow.Ellipsis, style = androidx.compose.material3.MaterialTheme.typography.bodySmall)
             if (now != null) ThinProgress(now.progress(), Modifier.padding(top = 3.dp))
         }

@@ -119,7 +119,7 @@ fun PlaylistsScreen(add: () -> Unit, openSync: () -> Unit) {
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             progress?.let {
-                Text(it, color = Muted, modifier = Modifier.padding(16.dp, 8.dp))
+                Text(it, color = muted(), modifier = Modifier.padding(16.dp, 8.dp))
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
             if (sources.isEmpty()) Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -128,7 +128,7 @@ fun PlaylistsScreen(add: () -> Unit, openSync: () -> Unit) {
             }
             LazyColumn(Modifier.weight(1f)) {
                 items(sources, key = { it.first.id }) { (source, counts) ->
-                    Row(Modifier.fillMaxWidth().padding(12.dp, 6.dp).clip(RoundedCornerShape(10.dp)).background(Surface).padding(12.dp),
+                    Row(Modifier.fillMaxWidth().padding(12.dp, 6.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(12.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         Box(Modifier.width(6.dp).height(40.dp).clip(RoundedCornerShape(3.dp))
                             .background(runCatching { Color(android.graphics.Color.parseColor(source.color)) }.getOrDefault(Accent)))
@@ -137,15 +137,15 @@ fun PlaylistsScreen(add: () -> Unit, openSync: () -> Unit) {
                             val updated = source.lastRefreshed?.atZoneSameInstant(java.time.ZoneId.systemDefault())
                                 ?.format(DateTimeFormatter.ofPattern("d MMM HH:mm"))?.let { "updated $it" } ?: "not loaded yet"
                             Text("${if (source.kind == SourceKind.Xtream) "Xtream Codes" else "M3U"} · ${"%,d".format(counts.live)} channels · $updated",
-                                color = Muted, style = MaterialTheme.typography.bodySmall)
+                                color = muted(), style = MaterialTheme.typography.bodySmall)
                         }
                         TextButton(onClick = { refresh(listOf(source)) }) { Text("Refresh") }
-                        TextButton(onClick = { deleting = source }) { Text("Delete", color = Muted) }
+                        TextButton(onClick = { deleting = source }) { Text("Delete", color = muted()) }
                     }
                 }
             }
             RatingsCard()
-            Text("Antenna ${BuildConfig.VERSION_NAME}", color = Muted, style = MaterialTheme.typography.bodySmall,
+            Text("Antenna ${BuildConfig.VERSION_NAME}", color = muted(), style = MaterialTheme.typography.bodySmall,
                 modifier = Modifier.align(Alignment.CenterHorizontally).padding(8.dp))
         }
     }
@@ -189,12 +189,12 @@ private fun RatingsCard() {
     var saved by remember { mutableStateOf<String?>(null) }
     var editing by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { saved = withContext(Dispatchers.IO) { Ratings.key } }
-    Column(Modifier.fillMaxWidth().padding(12.dp, 6.dp).clip(RoundedCornerShape(10.dp)).background(Surface).padding(12.dp),
+    Column(Modifier.fillMaxWidth().padding(12.dp, 6.dp).clip(RoundedCornerShape(10.dp)).background(MaterialTheme.colorScheme.surfaceContainer).padding(12.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text("IMDb and Rotten Tomatoes ratings", fontWeight = FontWeight.Bold)
         Text(if (saved == null) "Shows each film's scores and recommends the best rated films in your playlists. Get a free key at omdbapi.com/apikey.aspx (it arrives by email), then enter it here."
             else Ratings.problem?.let { "OMDb: $it" } ?: "On. Scores are collected a few hundred films a day, so recommendations fill in over the first days.",
-            color = Muted, style = MaterialTheme.typography.bodySmall)
+            color = muted(), style = MaterialTheme.typography.bodySmall)
         if (editing || saved == null) {
             FormField(key, { key = it }, "OMDb API key")
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -210,7 +210,7 @@ private fun RatingsCard() {
             }
         } else Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             TextButton(onClick = { key = saved ?: ""; editing = true }) { Text("Change key") }
-            TextButton(onClick = { scope.launch { withContext(Dispatchers.IO) { Ratings.key = null }; saved = null } }) { Text("Turn off", color = Muted) }
+            TextButton(onClick = { scope.launch { withContext(Dispatchers.IO) { Ratings.key = null }; saved = null } }) { Text("Turn off", color = muted()) }
         }
     }
 }

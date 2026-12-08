@@ -82,16 +82,16 @@ fun SyncScreen(back: () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         TopAppBar(windowInsets = WindowInsets(0, 0, 0, 0), title = { Text("Sync with your PC") }, navigationIcon = { IconButton(onClick = back) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } })
         Column(Modifier.verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            Text("Keeps playlists, favourites and where you stopped films and episodes the same here and in Antenna on your PC, through one encrypted file in your Google Drive or OneDrive.", color = Muted)
-            Text("On the PC: Settings → Sync with your phone, choose a folder inside Google Drive or OneDrive, enter a passphrase and Sync now. Then here: enter the same passphrase and choose that file (Antenna sync.antenna).", color = Muted)
+            Text("Keeps playlists, favourites and where you stopped films and episodes the same here and in Antenna on your PC, through one encrypted file in your Google Drive or OneDrive.", color = muted())
+            Text("On the PC: Settings → Sync with your phone, choose a folder inside Google Drive or OneDrive, enter a passphrase and Sync now. Then here: enter the same passphrase and choose that file (Antenna sync.antenna).", color = muted())
             FormField(pass, { pass = it }, "Sync passphrase (the same on every device)", keyboardType = KeyboardType.Password, password = true)
             Button(onClick = { if (savePass()) open.launch(arrayOf("*/*")) }, modifier = Modifier.fillMaxWidth()) { Text("Use the file from my PC…") }
             FilledTonalButton(onClick = { if (savePass()) create.launch("Antenna sync.antenna") }, modifier = Modifier.fillMaxWidth()) { Text("Create a new sync file…") }
             Text(if (hasFile) "Sync file: ${MobileSync.fileName(context)}" else "No sync file chosen yet.", fontWeight = FontWeight.Bold)
             Button(onClick = { if (savePass()) syncNow() }, enabled = hasFile && !busy, modifier = Modifier.fillMaxWidth()) { Text("Sync now") }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
-            (problem ?: status ?: if (hasFile) "Syncs when Antenna opens and every few minutes." else null)?.let { Text(it, color = if (problem != null) Live else Muted) }
-            if (hasFile) TextButton(onClick = { MobileSync.turnOff(context); pass = ""; tick++ }) { Text("Turn sync off", color = Muted) }
+            (problem ?: status ?: if (hasFile) "Syncs when Antenna opens and every few minutes." else null)?.let { Text(it, color = if (problem != null) Live else muted()) }
+            if (hasFile) TextButton(onClick = { MobileSync.turnOff(context); pass = ""; tick++ }) { Text("Turn sync off", color = muted()) }
         }
     }
 }

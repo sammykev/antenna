@@ -44,6 +44,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import io.github.sammykev.antenna.Playback
 import io.github.sammykev.antenna.Ratings
@@ -195,20 +196,20 @@ private fun greeting() = when (LocalTime.now().hour) {
 private fun Hero(kicker: String, title: String, details: String, imageUrl: String?, crop: Boolean, progress: Float = 0f,
                  play: String, onPlay: () -> Unit, more: String? = null, onMore: (() -> Unit)? = null) {
     // A TV screen is wide but short: a lower hero leaves the first shelf in view.
-    // Extra-large rounded hero, the expressive surface shape.
-    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(if (LocalTv.current) 300.dp else 400.dp).clip(RoundedCornerShape(28.dp)).background(Surface)) {
+    // Extra-large rounded hero with theme-aware fade, the expressive surface shape.
+    Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp).height(if (LocalTv.current) 300.dp else 400.dp).clip(RoundedCornerShape(28.dp)).background(MaterialTheme.colorScheme.surfaceContainer)) {
         if (!imageUrl.isNullOrBlank())
             AsyncImage(model = imageUrl, contentDescription = null, contentScale = if (crop) ContentScale.Crop else ContentScale.Fit,
                 alpha = if (crop) 0.7f else 1f,
                 modifier = if (crop) Modifier.fillMaxSize() else Modifier.align(Alignment.TopCenter).padding(top = 56.dp).size(width = 220.dp, height = 124.dp))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0.25f to androidx.compose.ui.graphics.Color.Transparent, 0.95f to Background)))
+        Box(Modifier.fillMaxSize().background(heroFadeGradient(0.25f)))
         Column(Modifier.align(Alignment.BottomStart).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(kicker, color = Accent, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = MaterialTheme.typography.labelMedium.letterSpacing * 1.5f)
+            Text(kicker, color = OrbixColors.Cyan, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, letterSpacing = 1.5.sp)
             Text(title, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (details.isNotBlank()) Text(details, color = Muted, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (details.isNotBlank()) Text(details, color = muted(), maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (progress > 0) ThinProgress(progress, Modifier.width(220.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.padding(top = 6.dp)) {
-                Button(onClick = onPlay) {
+                NeonButton(onClick = onPlay) {
                     Icon(Icons.Default.PlayArrow, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(play, fontWeight = FontWeight.SemiBold)
@@ -223,7 +224,7 @@ private fun Hero(kicker: String, title: String, details: String, imageUrl: Strin
 private fun Welcome(openPlaylists: () -> Unit) {
     Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Welcome to Antenna", style = MaterialTheme.typography.titleLarge)
-        Text("Add an M3U playlist or Xtream Codes login to start watching. Your channels, films and series will show up here.", color = Muted)
+        Text("Add an M3U playlist or Xtream Codes login to start watching. Your channels, films and series will show up here.", color = muted())
         Button(onClick = openPlaylists) { Text("Add a playlist") }
         // On a TV, the easy way: scan a code with the phone instead of typing logins with the remote.
         if (LocalTv.current) PairPanel(received = {}, modifier = Modifier.padding(top = 12.dp))

@@ -62,7 +62,7 @@ fun LargeHeader(title: String, subtitle: String? = null, actions: @Composable Ro
         Column(Modifier.weight(1f)) {
             // Display scale: big page titles, the expressive way to open a screen.
             Text(title, style = MaterialTheme.typography.displaySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            if (subtitle != null) Text(subtitle, color = Muted, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            if (subtitle != null) Text(subtitle, color = muted(), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         actions()
     }
@@ -100,8 +100,8 @@ fun Shelf(title: String, seeAll: (() -> Unit)? = null, content: LazyListScope.()
 fun PosterCard(entry: LibraryEntry, width: Dp?, progress: Float = 0f, rating: Rating? = null, onClick: () -> Unit) {
     val size = if (width != null) Modifier.width(width) else Modifier.fillMaxWidth()
     Column(size.pressable(onClick)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(CardShape).background(Surface)) {
-            Text(entry.item.title, color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.align(Alignment.Center).padding(8.dp))
+        Box(Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(CardShape).background(MaterialTheme.colorScheme.surfaceContainer)) {
+            Text(entry.item.title, color = muted(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.align(Alignment.Center).padding(8.dp))
             if (!entry.item.logoUrl.isNullOrBlank())
                 AsyncImage(model = entry.item.logoUrl, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             if (progress > 0) ThinProgress(progress, Modifier.align(Alignment.BottomCenter))
@@ -109,7 +109,7 @@ fun PosterCard(entry: LibraryEntry, width: Dp?, progress: Float = 0f, rating: Ra
         Text(entry.item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold,
             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp, start = 2.dp))
         if (rating != null) RatingBadges(rating, small = true, modifier = Modifier.padding(top = 4.dp, start = 2.dp))
-        else Text(entry.item.group.ifEmpty { entry.sourceName }, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        else Text(entry.item.group.ifEmpty { entry.sourceName }, color = muted(), maxLines = 1, overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 2.dp))
     }
 }
@@ -140,8 +140,8 @@ fun RatingBadges(rating: Rating, small: Boolean = false, modifier: Modifier = Mo
 @Composable
 fun ChannelCard(entry: LibraryEntry, now: Programme?, favourite: Boolean = false, onClick: () -> Unit) {
     Column(Modifier.width(200.dp).pressable(onClick)) {
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(CardShape).background(Surface).border(1.dp, Stroke, CardShape)) {
-            Text(initials(entry.item.title), color = Muted, style = MaterialTheme.typography.titleLarge, modifier = Modifier.align(Alignment.Center))
+        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).clip(CardShape).background(MaterialTheme.colorScheme.surfaceContainer).border(1.dp, Stroke, CardShape)) {
+            Text(initials(entry.item.title), color = muted(), style = MaterialTheme.typography.titleLarge, modifier = Modifier.align(Alignment.Center))
             if (!entry.item.logoUrl.isNullOrBlank())
                 AsyncImage(model = entry.item.logoUrl, contentDescription = null, contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize().padding(horizontal = 36.dp, vertical = 20.dp))
@@ -150,7 +150,7 @@ fun ChannelCard(entry: LibraryEntry, now: Programme?, favourite: Boolean = false
         }
         Text(entry.item.title, maxLines = 1, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold,
             style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(top = 6.dp, start = 2.dp))
-        Text(now?.title ?: entry.sourceName, color = Muted, maxLines = 1, overflow = TextOverflow.Ellipsis,
+        Text(now?.title ?: entry.sourceName, color = muted(), maxLines = 1, overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(start = 2.dp))
     }
 }
@@ -159,7 +159,7 @@ fun ChannelCard(entry: LibraryEntry, now: Programme?, favourite: Boolean = false
 @Composable
 fun WatchCard(record: WatchRecord, onClick: () -> Unit) {
     val live = record.kind == MediaKind.Live
-    Box(Modifier.width(260.dp).aspectRatio(16f / 9f).pressable(onClick).clip(CardShape).background(Surface).border(1.dp, Stroke, CardShape)) {
+    Box(Modifier.width(260.dp).aspectRatio(16f / 9f).pressable(onClick).clip(CardShape).background(MaterialTheme.colorScheme.surfaceContainer).border(1.dp, Stroke, CardShape)) {
         if (!record.logoUrl.isNullOrBlank())
             AsyncImage(model = record.logoUrl, contentDescription = null, contentScale = if (live) ContentScale.Fit else ContentScale.Crop,
                 modifier = if (live) Modifier.fillMaxSize().padding(start = 40.dp, end = 40.dp, top = 18.dp, bottom = 48.dp) else Modifier.fillMaxSize())

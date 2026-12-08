@@ -32,7 +32,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -54,7 +62,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -70,11 +77,11 @@ fun SearchField(value: String, onChange: (String) -> Unit, placeholder: String, 
     if (LocalTv.current && !editing) {
         // Back on the box after typing, so the remote carries on from here.
         LaunchedEffect(Unit) { if (edited) runCatching { button.requestFocus() } }
-        Row(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(24.dp)).background(Surface)
+        Row(modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp).clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.surfaceContainer)
             .focusRequester(button).focusRing(RoundedCornerShape(24.dp)).clickable { editing = true; edited = true }.padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Icon(Icons.Default.Search, null, tint = Muted)
-            Text(value.ifEmpty { placeholder }, color = if (value.isEmpty()) Muted else Color.White, maxLines = 1)
+            Icon(Icons.Default.Search, null, tint = muted())
+            Text(value.ifEmpty { placeholder }, color = if (value.isEmpty()) muted() else MaterialTheme.colorScheme.onSurface, maxLines = 1)
         }
         return
     }
@@ -88,7 +95,7 @@ fun SearchField(value: String, onChange: (String) -> Unit, placeholder: String, 
         leadingIcon = { Icon(Icons.Default.Search, null) },
         trailingIcon = { if (value.isNotEmpty()) IconButton(onClick = { onChange("") }) { Icon(Icons.Default.Clear, "Clear") } },
         shape = RoundedCornerShape(24.dp),
-        colors = TextFieldDefaults.colors(unfocusedContainerColor = Surface, focusedContainerColor = Surface,
+        colors = TextFieldDefaults.colors(unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainer, focusedContainerColor = MaterialTheme.colorScheme.surfaceContainer,
             unfocusedIndicatorColor = Color.Transparent),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { keyboard?.hide(); editing = false }),
@@ -113,11 +120,11 @@ fun FormField(value: String, onChange: (String) -> Unit, label: String, modifier
     val shape = RoundedCornerShape(4.dp)
     if (LocalTv.current && !editing) {
         LaunchedEffect(Unit) { if (edited) runCatching { button.requestFocus() } }
-        Column(modifier.fillMaxWidth().clip(shape).border(1.dp, Muted, shape).focusRequester(button).focusRing(shape)
+        Column(modifier.fillMaxWidth().clip(shape).border(1.dp, muted(), shape).focusRequester(button).focusRing(shape)
             .clickable { editing = true; edited = true }.padding(horizontal = 16.dp, vertical = 10.dp)) {
-            Text(label, color = Muted, style = MaterialTheme.typography.bodySmall)
+            Text(label, color = muted(), style = MaterialTheme.typography.bodySmall)
             Text(if (value.isEmpty()) "Press OK to type" else if (password) "•".repeat(value.length) else value,
-                color = if (value.isEmpty()) Muted else Color.White, maxLines = 1)
+                color = if (value.isEmpty()) muted() else Color.White, maxLines = 1)
         }
         return
     }
@@ -152,16 +159,47 @@ fun <T> ChipRow(chips: List<T>, selected: T?, label: (T) -> String, onSelect: (T
     }
     LazyRow(state = state, contentPadding = PaddingValues(horizontal = 12.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp)) {
         items(chips) { chip ->
-            FilterChip(selected = chip == selected, onClick = { onSelect(chip) }, label = { Text(label(chip)) })
+            OrbixChip(selected = chip == selected, onClick = { onSelect(chip) }, text = label(chip))
         }
+    }
+}
+
+/**
+ * Orbix Studio category chip: pill-shaped glass pill, gradient fill and white text when selected,
+ * shrinks to 0.94 while pressed (120ms).
+ */
+@Composable
+fun OrbixChip(selected: Boolean, onClick: () -> Unit, text: String) {
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
+    val scale by animateFloatAsState(if (pressed) 0.94f else 1f, tween(120), label = "chipPress")
+    val shape = RoundedCornerShape(20.dp)
+    Box(
+        Modifier
+            .graphicsLayer { scaleX = scale; scaleY = scale }
+            .clip(shape)
+            .then(
+                if (selected) Modifier.background(PrimaryGradient, shape)
+                else Modifier.background(glassBackground(), shape)
+            )
+            .border(1.dp, if (selected) Color.Transparent else glassBorder(), shape)
+            .clickable(interactionSource = interaction, indication = null, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+    ) {
+        Text(
+            text,
+            color = if (selected) Color.White else MaterialTheme.colorScheme.onSurface,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            style = MaterialTheme.typography.labelLarge
+        )
     }
 }
 
 /** A logo or poster with initials (or the title) behind it while it loads or when there's none. */
 @Composable
 fun Artwork(url: String?, fallback: String, modifier: Modifier, crop: Boolean = false) {
-    Box(modifier.clip(CardShape).background(Surface), contentAlignment = Alignment.Center) {
-        Text(fallback, color = Muted, textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp))
+    Box(modifier.clip(CardShape).background(MaterialTheme.colorScheme.surfaceContainer), contentAlignment = Alignment.Center) {
+        Text(fallback, color = muted(), textAlign = TextAlign.Center, modifier = Modifier.padding(6.dp))
         if (!url.isNullOrBlank())
             AsyncImage(model = url, contentDescription = null, contentScale = if (crop) ContentScale.Crop else ContentScale.Fit,
                 modifier = Modifier.fillMaxSize())
@@ -171,7 +209,7 @@ fun Artwork(url: String?, fallback: String, modifier: Modifier, crop: Boolean = 
 @Composable
 fun EmptyText(text: String) {
     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-        Text(text, color = Muted, textAlign = TextAlign.Center)
+        Text(text, color = muted(), textAlign = TextAlign.Center)
     }
 }
 

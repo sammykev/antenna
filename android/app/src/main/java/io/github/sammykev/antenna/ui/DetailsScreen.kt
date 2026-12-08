@@ -158,7 +158,7 @@ fun DetailsScreen(sourceId: String, externalId: String, kind: MediaKind, back: (
                         Text(item?.title ?: "", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         val meta = listOfNotNull(details.released?.split('-')?.first(), details.genre, details.duration,
                             details.rating?.let { "★ $it" }).filter { it.isNotBlank() }
-                        Text(if (meta.isEmpty()) item?.group ?: "" else meta.joinToString(" · "), color = Muted, style = MaterialTheme.typography.bodySmall)
+                        Text(if (meta.isEmpty()) item?.group ?: "" else meta.joinToString(" · "), color = muted(), style = MaterialTheme.typography.bodySmall)
                         rating?.let { RatingBadges(it, modifier = Modifier.padding(top = 8.dp)) }
                     }
                 }
@@ -198,7 +198,7 @@ fun DetailsScreen(sourceId: String, externalId: String, kind: MediaKind, back: (
         details.plot?.let { plot -> item { Text(plot, Modifier.padding(horizontal = 16.dp, vertical = 4.dp)) } }
         val credits = listOfNotNull(details.director?.let { "Director: $it" }, details.cast?.let { "Cast: $it" })
         if (credits.isNotEmpty()) item {
-            Text(credits.joinToString("\n"), color = Muted, style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp, 4.dp))
+            Text(credits.joinToString("\n"), color = muted(), style = MaterialTheme.typography.bodySmall, modifier = Modifier.padding(16.dp, 4.dp))
         }
         error?.let { item { Text(it, color = Live, modifier = Modifier.padding(16.dp)) } }
         if (seasons.isNotEmpty()) {
@@ -215,7 +215,7 @@ fun DetailsScreen(sourceId: String, externalId: String, kind: MediaKind, back: (
                     verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f)) {
                         Text("${ep.number}. ${ep.title}", fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        ep.plot?.let { Text(it, color = Muted, style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
+                        ep.plot?.let { Text(it, color = muted(), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                         if (w?.isResumable == true) ThinProgress(w.progress, Modifier.padding(top = 4.dp))
                     }
                     if (done) Text("✓", color = Accent, modifier = Modifier.padding(start = 8.dp))
