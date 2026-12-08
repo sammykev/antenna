@@ -1,3 +1,4 @@
+using System.Globalization;
 using Antenna.App.Services;
 using Antenna.App.ViewModels;
 using Antenna.Core;
@@ -21,6 +22,11 @@ public sealed partial class BrowsePage : Page
     private IReadOnlyList<PlaylistSource> _sources = [];
     private bool _loading;
     private int _loadVersion;
+
+    // Language / year / blockbuster filter (Movies and series). Null / 0 / false mean "off".
+    private string? _language;
+    private int? _year;
+    private bool _blockbuster;
     private List<GroupItem> _allGroups = [];
     private bool _searchAllCategories;
     private Microsoft.UI.Dispatching.DispatcherQueueTimer? _searchTimer;
@@ -73,6 +79,9 @@ public sealed partial class BrowsePage : Page
             ItemSearch.Text = "";
             GroupFilter.Text = "";
             _searchAllCategories = false;
+            _language = null;
+            _year = null;
+            _blockbuster = false;
         }
         Header.Text = KindName;
         ItemSearch.PlaceholderText = $"Search {KindName}";
@@ -173,6 +182,9 @@ public sealed partial class BrowsePage : Page
     {
         Items.Visibility = IsLive ? Visibility.Collapsed : Visibility.Visible;
         ChannelList.Visibility = IsLive ? Visibility.Visible : Visibility.Collapsed;
+        FilterRow.Visibility = IsLive ? Visibility.Collapsed : Visibility.Visible;
+        if (!IsLive)
+            PopulateFilters();
         if (IsLive)
             Items.ItemsSource = null;
         else
@@ -251,7 +263,7 @@ public sealed partial class BrowsePage : Page
                               ?? (shown.Count > 1 && !string.IsNullOrWhiteSpace(GroupFilter.Text) ? shown[1] : shown[0]);
     }
 
-    private void LoadItems()
+    private async void LoadItems()
     {
         if (Groups.SelectedItem is not GroupItem group)
             return;
@@ -278,6 +290,29 @@ public sealed partial class BrowsePage : Page
         var filter = group.Filter;
         Busy.IsActive = true;
 
+        // Language / year / blockbuster narrow the whole type, so they bypass the category pager.
+        if (!IsLive && (_language is not null || _year is not null || _blockbuster))
+        {
+            var language = _language;
+            var year = _year;
+            var blockbuster = _blockbuster;
+            var filtered = await Task.Run(() => language is not null
+                ? AppServices.Library.GetItemsByLanguage(kind, language, year, blockbuster)
+                : year is not null
+                    ? AppServices.Library.GetItemsByYear(kind, year.Value, blockbuster)
+                    : AppServices.Library.GetBlockbusters(kind));
+            var vms = await GuideService.ToViewModelsAsync(filtered, 0);
+            if (version != _loadVersion)
+                return;
+            Busy.IsActive = false;
+            Items.ItemsSource = vms;
+            if (vms.Count == 0)
+                ShowEmpty(EmptyFilterTitle(), EmptyFilterDetail(), showUnlock: false);
+            else
+                EmptyState.Visibility = Visibility.Collapsed;
+            return;
+        }
+
         // Live TV across all playlists: each channel once (the first playlist's), the others are
         // offered in the player as "Watch on another playlist".
         var merge = kind == MediaKind.Live && source is null && _sources.Count > 1 && AppSettings.MergeDuplicateChannels;
@@ -301,6 +336,69 @@ public sealed partial class BrowsePage : Page
                 ShowEmpty("Nothing here yet", "Add an M3U playlist or Xtream account in Playlists.", showUnlock: false);
         };
         ItemsHost.ItemsSource = list;
+    }
+
+    /// <summary>
+    /// Fills the language and year drop-downs for the current type. The library scans run off the
+    /// UI thread (a big library can take a moment), then the controls are set back on it.
+    /// </summary>
+    private async void PopulateFilters()
+    {
+        var kind = _kind;
+        var (languages, years) = await Task.Run(() => (AppServices.Library.GetLanguages(kind), AppServices.Library.GetYears(kind)));
+        if (!IsLoaded || kind != _kind)
+            return;
+
+        _restoring = true;
+        try
+        {
+            LanguageFilter.ItemsSource = new[] { "All languages" }.Concat(languages).ToList();
+            LanguageFilter.SelectedIndex = _language is null ? 0 : Math.Max(0, languages.ToList().IndexOf(_language) + 1);
+
+            YearFilter.ItemsSource = new[] { "All years" }.Concat(years.Select(y => y.ToString(CultureInfo.InvariantCulture))).ToList();
+            YearFilter.SelectedIndex = _year is null ? 0 : Math.Max(0, years.ToList().IndexOf(_year.Value) + 1);
+
+            BlockbusterFilter.IsOn = _blockbuster;
+        }
+        finally
+        {
+            _restoring = false;
+        }
+    }
+
+    private string EmptyFilterTitle() =>
+        _language is not null && _year is not null ? $"No {_language} {_kind} from {_year}"
+        : _language is not null ? $"No {_language} {_kind}"
+        : _year is not null ? $"Nothing from {_year}"
+        : "No blockbusters";
+
+    private string EmptyFilterDetail() =>
+        _blockbuster ? "Blockbusters need an IMDb or Rotten Tomatoes score; add an OMDb key in Settings to fill those in."
+        : "Try a different language, year or category.";
+
+    private void LanguageFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_restoring || !IsLoaded)
+            return;
+        // The first entry is "All languages"; anything else is the picked language.
+        _language = LanguageFilter.SelectedItem is string s && s != "All languages" ? s : null;
+        LoadItems();
+    }
+
+    private void YearFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (_restoring || !IsLoaded)
+            return;
+        _year = YearFilter.SelectedItem is string s && s != "All years" && int.TryParse(s, out var y) ? y : null;
+        LoadItems();
+    }
+
+    private void BlockbusterFilter_Toggled(object sender, RoutedEventArgs e)
+    {
+        if (_restoring || !IsLoaded)
+            return;
+        _blockbuster = BlockbusterFilter.IsOn;
+        LoadItems();
     }
 
     private void ShowEmpty(string title, string detail, bool showUnlock)

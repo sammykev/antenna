@@ -221,6 +221,63 @@ class LibraryStore(private val path: String, private val protector: SecretProtec
                 ORDER BY s.position, i.sort_index LIMIT ?4 OFFSET ?5""").use { it.bind(kind.ordinal, sourceId, group, limit, offset); readEntries(it, creds) }
         }
 
+    /** Years parsed out of the kind's item titles (TitleCleaner's year extraction), newest first. */
+    fun getYears(kind: MediaKind): List<Int> = readAside { conn, _ ->
+        buildList {
+            conn.prepare("SELECT i.title FROM items i WHERE i.kind = ?1 AND $VISIBLE").use { st ->
+                st.bind(kind.ordinal)
+                while (st.step()) TitleCleaner.parse(st.getText(0)).second?.let { add(it) }
+            }
+        }.distinct().sortedDescending()
+    }
+
+    /** Languages the kind's items are tagged with (LanguageTags), alphabetical. */
+    fun getLanguages(kind: MediaKind): List<String> = readAside { conn, _ ->
+        buildList {
+            conn.prepare("SELECT i.title, i.grp FROM items i WHERE i.kind = ?1 AND $VISIBLE").use { st ->
+                st.bind(kind.ordinal)
+                while (st.step()) LanguageTags.tags(st.getText(1), st.getText(0)).forEach { add(it) }
+            }
+        }.distinct().sorted()
+    }
+
+    /** Items tagged with [language], optionally narrowed to [year] and blockbusters. */
+    fun getItemsByLanguage(kind: MediaKind, language: String, year: Int? = null, blockbuster: Boolean = false): List<LibraryEntry> = readAside { conn, creds ->
+        val all = conn.prepare("""
+            $SELECT_ENTRIES
+            WHERE i.kind = ?1 AND $VISIBLE
+            ORDER BY s.position, i.sort_index""").use { it.bind(kind.ordinal); readEntries(it, creds) }
+        all.filter {
+            LanguageTags.tag(it.item.group, it.item.title) == language &&
+                (year == null || TitleCleaner.parse(it.item.title).second == year) &&
+                (!blockbuster || isBlockbuster(conn, it.item.title))
+        }
+    }
+
+    /** IMDb ≥ 7 or Rotten Tomatoes ≥ 60 in the ratings table the OMDb enrichment fills. */
+    private fun isBlockbuster(conn: SQLiteConnection, title: String): Boolean =
+        conn.prepare("SELECT 1 FROM ratings WHERE film = ?1 AND found = 1 AND (imdb >= 7.0 OR rt >= 60)").use { st ->
+            st.bind(TitleCleaner.key(title)); st.step()
+        }
+
+    /**
+     * Items whose title year is [year], optionally only blockbusters (IMDb ≥ 7 or Rotten Tomatoes ≥ 60,
+     * from the ratings table the OMDb enrichment fills). One pass over the kind's items; years live in
+     * the titles, not a column, so the year test happens in Kotlin.
+     */
+    fun getItemsByYear(kind: MediaKind, year: Int, blockbuster: Boolean = false, group: String? = null): List<LibraryEntry> = readAside { conn, creds ->
+        val all = conn.prepare("""
+            $SELECT_ENTRIES
+            WHERE i.kind = ?1 AND (?2 IS NULL OR i.grp = ?2) AND $VISIBLE
+            ORDER BY s.position, i.sort_index""").use { it.bind(kind.ordinal, group); readEntries(it, creds) }
+        val byYear = all.filter { TitleCleaner.parse(it.item.title).second == year }
+        if (!blockbuster) return@readAside byYear
+        val wanted = conn.prepare("SELECT film FROM ratings WHERE found = 1 AND (imdb >= 7.0 OR rt >= 60)").use { st ->
+            buildSet { while (st.step()) add(st.getText(0)) }
+        }
+        byYear.filter { TitleCleaner.key(it.item.title) in wanted }
+    }
+
     fun countItems(sourceId: String? = null): LibraryCounts = readAside { conn, _ ->
         val counts = IntArray(3)
         conn.prepare("SELECT i.kind, COUNT(*) FROM items i WHERE (?1 IS NULL OR i.source_id = ?1) AND $VISIBLE GROUP BY i.kind").use {

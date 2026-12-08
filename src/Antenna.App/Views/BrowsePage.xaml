@@ -58,11 +58,26 @@
                       RightTapped="Groups_RightTapped" ToolTipService.ToolTip="Right-click a category to pin, hide or lock it" />
         </Grid>
 
-        <!-- Movies and series. -->
-        <GridView x:Name="Items" Grid.Row="1" Grid.Column="1" Padding="16,0,8,16"
-                  IsItemClickEnabled="True" SelectionMode="None" ItemClick="Items_ItemClick"
-                  RightTapped="Items_RightTapped" ItemContainerStyle="{StaticResource CardContainerStyle}"
-                  ItemTemplate="{StaticResource PosterTileTemplate}" />
+        <!-- Movies and series, with the language / year / blockbuster filter row above the grid. -->
+        <Grid Grid.Row="1" Grid.Column="1" RowSpacing="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
+            <StackPanel x:Name="FilterRow" Orientation="Horizontal" Spacing="8" Margin="16,0,8,0" Visibility="Collapsed">
+                <ComboBox x:Name="LanguageFilter" MinWidth="150" VerticalAlignment="Center"
+                          SelectionChanged="LanguageFilter_SelectionChanged" ToolTipService.ToolTip="Filter by language" />
+                <ComboBox x:Name="YearFilter" MinWidth="110" VerticalAlignment="Center"
+                          SelectionChanged="YearFilter_SelectionChanged" ToolTipService.ToolTip="Filter by year" />
+                <ToggleSwitch x:Name="BlockbusterFilter" OnContent="★ Blockbusters" OffContent="" MinWidth="0"
+                              HorizontalAlignment="Center" VerticalAlignment="Center" Toggled="BlockbusterFilter_Toggled"
+                              ToolTipService.ToolTip="Only IMDb ≥ 7 or Rotten Tomatoes ≥ 60" />
+            </StackPanel>
+            <GridView x:Name="Items" Grid.Row="1" Padding="16,0,8,16"
+                      IsItemClickEnabled="True" SelectionMode="None" ItemClick="Items_ItemClick"
+                      RightTapped="Items_RightTapped" ItemContainerStyle="{StaticResource CardContainerStyle}"
+                      ItemTemplate="{StaticResource PosterTileTemplate}" />
+        </Grid>
 
         <!-- Live TV: click to preview, click again (or double-click / Enter) for full screen. -->
         <ListView x:Name="ChannelList" Grid.Row="1" Grid.Column="1" Padding="8,0,8,16" Visibility="Collapsed"

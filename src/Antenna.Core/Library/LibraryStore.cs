@@ -451,6 +451,80 @@ public sealed partial class LibraryStore : IDisposable
             return ReadEntries(cmd, credentials);
         });
 
+    /// <summary>Languages the kind's items are tagged with (LanguageTags), alphabetical.</summary>
+    public IReadOnlyList<string> GetLanguages(MediaKind kind) =>
+        ReadAside((db, _) =>
+        {
+            using var cmd = Command(db, "SELECT i.title, i.grp FROM items i WHERE i.kind = $kind AND " + VisibleFilter);
+            cmd.Parameters.AddWithValue("$kind", (int)kind);
+            AddVisibility(cmd);
+            using var r = cmd.ExecuteReader();
+            var found = new SortedSet<string>(StringComparer.Ordinal);
+            while (r.Read())
+                foreach (var lang in Metadata.LanguageTags.Tags(r.GetString(1), r.GetString(0)))
+                    found.Add(lang);
+            return found.ToList();
+        });
+
+    /// <summary>Years parsed out of the kind's item titles (TitleCleaner), newest first.</summary>
+    public IReadOnlyList<int> GetYears(MediaKind kind) =>
+        ReadAside((db, _) =>
+        {
+            using var cmd = Command(db, "SELECT i.title FROM items i WHERE i.kind = $kind AND " + VisibleFilter);
+            cmd.Parameters.AddWithValue("$kind", (int)kind);
+            AddVisibility(cmd);
+            using var r = cmd.ExecuteReader();
+            var years = new List<int>();
+            while (r.Read())
+            {
+                var year = Metadata.TitleCleaner.Parse(r.GetString(0)).Year;
+                if (year is { } y && !years.Contains(y))
+                    years.Add(y);
+            }
+            years.Sort((a, b) => b.CompareTo(a));
+            return years;
+        });
+
+    /// <summary>Films that count as blockbusters: IMDb ≥ 7 or Rotten Tomatoes ≥ 60, from the ratings table.</summary>
+    private HashSet<string> BlockbusterFilms()
+    {
+        using var cmd = Command("SELECT film FROM ratings WHERE found = 1 AND (imdb >= 7.0 OR rt >= 60)");
+        using var r = cmd.ExecuteReader();
+        var wanted = new HashSet<string>(StringComparer.Ordinal);
+        while (r.Read())
+            wanted.Add(r.GetString(0));
+        return wanted;
+    }
+
+    /// <summary>Items tagged with [language], optionally narrowed to [year] and blockbusters.</summary>
+    public IReadOnlyList<LibraryEntry> GetItemsByLanguage(MediaKind kind, string language, int? year = null, bool blockbuster = false)
+    {
+        var all = GetItems(kind, null, null, int.MaxValue, 0);
+        var wanted = blockbuster ? BlockbusterFilms() : null;
+        return all.Where(e =>
+            Metadata.LanguageTags.Tag(e.Item.Group, e.Item.Title) == language &&
+            (year is null || Metadata.TitleCleaner.Parse(e.Item.Title).Year == year) &&
+            (wanted is null || wanted.Contains(Metadata.TitleCleaner.Key(e.Item.Title)))).ToList();
+    }
+
+    /// <summary>Blockbusters only, no language or year narrowing.</summary>
+    public IReadOnlyList<LibraryEntry> GetBlockbusters(MediaKind kind)
+    {
+        var all = GetItems(kind, null, null, int.MaxValue, 0);
+        var wanted = BlockbusterFilms();
+        return all.Where(e => wanted.Contains(Metadata.TitleCleaner.Key(e.Item.Title))).ToList();
+    }
+
+    /// <summary>Items whose title year is [year], optionally only blockbusters.</summary>
+    public IReadOnlyList<LibraryEntry> GetItemsByYear(MediaKind kind, int year, bool blockbuster = false)
+    {
+        var all = GetItems(kind, null, null, int.MaxValue, 0);
+        var wanted = blockbuster ? BlockbusterFilms() : null;
+        return all.Where(e =>
+            Metadata.TitleCleaner.Parse(e.Item.Title).Year == year &&
+            (wanted is null || wanted.Contains(Metadata.TitleCleaner.Key(e.Item.Title)))).ToList();
+    }
+
     /// <summary>
     /// Visible channels, movies and series across all playlists, or in one (hidden and locked categories excluded).
     /// </summary>
